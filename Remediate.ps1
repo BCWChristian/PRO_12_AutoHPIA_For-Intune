@@ -6,6 +6,12 @@
     Records the successful update time in the registry for the Detection script.
 #>
 
+$Manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer
+if ($Manufacturer -notmatch "HP|Hewlett-Packard") {
+    Write-Output "This is a $Manufacturer device, not an HP. Aborting remediation safely."
+    exit 0
+}
+
 $SwSetupDir = "C:\SWSetup"
 $HpiaExe = Get-ChildItem -Path $SwSetupDir -Filter "HPImageAssistant.exe" -Recurse -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1 -ExpandProperty FullName
 

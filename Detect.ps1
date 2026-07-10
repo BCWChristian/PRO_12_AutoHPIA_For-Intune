@@ -6,6 +6,12 @@
     by checking a custom registry key.
 #>
 
+$Manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer
+if ($Manufacturer -notmatch "HP|Hewlett-Packard") {
+    Write-Output "Compliant: This is a $Manufacturer device, not an HP. Skipping HPIA update process."
+    exit 0
+}
+
 $RegKey = "HKLM:\SOFTWARE\IT_Config\HPIA"
 $RegValueName = "LastDriverUpdate"
 $MaxDaysOld = 14
