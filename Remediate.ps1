@@ -6,8 +6,19 @@
     Records the successful update time in the registry for the Detection script.
 #>
 
-$Manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem).Manufacturer
-if ($Manufacturer -notmatch "HP|Hewlett-Packard") {
+try {
+    $Manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop).Manufacturer
+    if ([string]::IsNullOrWhiteSpace($Manufacturer)) {
+        Write-Warning "Failed to determine device manufacturer: Value is null or empty."
+        exit 1
+    }
+} catch {
+    Write-Warning "Failed to query Win32_ComputerSystem for manufacturer: $_"
+    exit 1
+}
+
+$AllowedManufacturers = @("HP", "Hewlett-Packard")
+if ($Manufacturer.Trim() -notin $AllowedManufacturers) {
     Write-Output "This is a $Manufacturer device, not an HP. Aborting remediation safely."
     exit 0
 }
