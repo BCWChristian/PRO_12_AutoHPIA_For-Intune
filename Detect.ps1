@@ -6,6 +6,23 @@
     by checking a custom registry key.
 #>
 
+try {
+    $Manufacturer = (Get-CimInstance -ClassName Win32_ComputerSystem -ErrorAction Stop).Manufacturer
+    if ([string]::IsNullOrWhiteSpace($Manufacturer)) {
+        Write-Warning "Failed to determine device manufacturer: Value is null or empty."
+        exit 1
+    }
+} catch {
+    Write-Warning "Failed to query Win32_ComputerSystem for manufacturer: $_"
+    exit 1
+}
+
+$AllowedManufacturers = @("HP", "Hewlett-Packard")
+if ($Manufacturer.Trim() -notin $AllowedManufacturers) {
+    Write-Output "Compliant: This is a $Manufacturer device, not an HP. Skipping HPIA update process."
+    exit 0
+}
+
 $RegKey = "HKLM:\SOFTWARE\IT_Config\HPIA"
 $RegValueName = "LastDriverUpdate"
 $MaxDaysOld = 14
