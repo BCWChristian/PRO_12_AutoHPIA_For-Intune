@@ -37,8 +37,21 @@ function Set-SuccessStamp {
     if (-not (Test-Path -Path $RegKey)) {
         New-Item -Path $RegKey -Force | Out-Null
     }
-    Set-ItemProperty -Path $RegKey -Name $RegValueName -Value (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss") -Force
+    
+    $CurrentDate = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss")
+    Set-ItemProperty -Path $RegKey -Name $RegValueName -Value $CurrentDate -Force
+    Set-ItemProperty -Path $RegKey -Name "LastUpdateAttempt" -Value $CurrentDate -Force
     Write-Output "Successfully recorded the run timestamp in the registry."
+}
+
+function Set-AttemptStamp {
+    if (-not (Test-Path -Path $RegKey)) {
+        New-Item -Path $RegKey -Force | Out-Null
+    }
+    
+    $CurrentDate = (Get-Date).ToString("yyyy-MM-ddTHH:mm:ss")
+    Set-ItemProperty -Path $RegKey -Name "LastUpdateAttempt" -Value $CurrentDate -Force
+    Write-Output "Successfully recorded the attempt timestamp in the registry."
 }
 
 # Verify HPIA is installed
@@ -94,7 +107,18 @@ try {
     Write-Host "=======================================================" -ForegroundColor Cyan
     Write-Host "Running in background, please wait..." -NoNewline
 
-    $Process = Start-Process -FilePath $HpiaExe -ArgumentList $HpiaArgsStr -Wait -PassThru -NoNewWindow
+    $Process = Start-Process -FilePath $HpiaExe -ArgumentList $HpiaArgsStr -PassThru -NoNewWindow
+    
+    try {
+        $Process | Wait-Process -Timeout 7200 -ErrorAction Stop
+    } catch {
+        if (-not $Process.HasExited) {
+            Write-Warning "HPIA exceeded the 2-hour timeout. Forcing process to stop."
+            $Process | Stop-Process -Force
+            Set-AttemptStamp
+            exit 1
+        }
+    }
     
     Write-Host "`nDone!" -ForegroundColor Green
     $ExitCode = $Process.ExitCode
@@ -125,9 +149,11 @@ try {
         } catch {
             Write-Warning "Failed to show popup message."
         }
+        Set-AttemptStamp
         exit $ExitCode
     } else {
         Write-Warning "HPIA finished with unexpected exit code: $ExitCode"
+        Set-AttemptStamp
         exit $ExitCode
     }
 } catch {
