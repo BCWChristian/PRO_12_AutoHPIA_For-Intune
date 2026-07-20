@@ -33,12 +33,25 @@ try {
         
         if ($LastRunStr) {
             $LastRunDate = [datetime]::Parse($LastRunStr)
-            $DaysSinceRun = (Get-Date) - $LastRunDate
+            $Now = Get-Date
+            if ($LastRunDate -gt $Now) {
+                Write-Warning "LastDriverUpdate is in the future; remediation is required."
+                exit 1
+            }
+            $DaysSinceRun = $Now - $LastRunDate
             
             if ($DaysSinceRun.TotalDays -lt $MaxDaysOld) {
                 Write-Output "Compliant: HPIA driver update was run $($DaysSinceRun.ToString('dd')) days ago (Threshold: $MaxDaysOld days)."
                 exit 0
             } else {
+                $LastAttemptStr = Get-ItemPropertyValue -Path $RegKey -Name "LastUpdateAttempt" -ErrorAction SilentlyContinue
+                if ($LastAttemptStr) {
+                    $LastAttemptDate = [datetime]::Parse($LastAttemptStr)
+                    if ($LastAttemptDate -gt $LastRunDate -and $LastAttemptDate -le $Now -and ($Now - $LastAttemptDate).TotalDays -le $MaxDaysOld) {
+                        Write-Warning "Non-Compliant: HPIA driver update was run $($DaysSinceRun.ToString('dd')) days ago. A recent attempt on $($LastAttemptDate.ToString('yyyy-MM-dd')) failed."
+                        exit 1
+                    }
+                }
                 Write-Output "Non-Compliant: HPIA driver update was run $($DaysSinceRun.ToString('dd')) days ago. Needs remediation."
                 exit 1
             }
