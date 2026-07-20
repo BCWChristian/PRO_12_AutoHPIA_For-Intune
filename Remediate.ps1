@@ -45,6 +45,13 @@ function Set-SuccessStamp {
 }
 
 function Set-AttemptStamp {
+    [CmdletBinding(SupportsShouldProcess)]
+    param()
+
+    if (-not $PSCmdlet.ShouldProcess($RegKey, "Write LastUpdateAttempt")) {
+        return
+    }
+
     if (-not (Test-Path -Path $RegKey)) {
         New-Item -Path $RegKey -Force | Out-Null
     }
