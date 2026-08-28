@@ -24,6 +24,15 @@ if ($Manufacturer.Trim() -notin $AllowedManufacturers) {
 }
 
 $RegKey = "HKLM:\SOFTWARE\IT_Config\HPIA"
+
+try {
+    $DeviceSupported = Get-ItemPropertyValue -Path $RegKey -Name "DeviceSupported" -ErrorAction SilentlyContinue
+    if ($DeviceSupported -eq 0) {
+        Write-Output "Compliant: Device not supported by HPIA. Deferring to Windows Update."
+        exit 0
+    }
+} catch {}
+
 $RegValueName = "LastDriverUpdate"
 $MaxDaysOld = 14
 

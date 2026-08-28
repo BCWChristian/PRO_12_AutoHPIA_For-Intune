@@ -156,8 +156,14 @@ try {
         } catch {
             Write-Warning "Failed to show popup message."
         }
+        
+        if (-not (Test-Path -Path $RegKey)) {
+            New-Item -Path $RegKey -Force | Out-Null
+        }
+        Set-ItemProperty -Path $RegKey -Name "DeviceSupported" -Value 0 -Force
+        
         Set-AttemptStamp
-        exit $ExitCode
+        exit 0
     } else {
         Write-Warning "HPIA finished with unexpected exit code: $ExitCode"
         Set-AttemptStamp
